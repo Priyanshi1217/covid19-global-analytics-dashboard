@@ -86,54 +86,27 @@ CUSTOM_CSS = """
         color: #FFFFFF;
         white-space: nowrap;
     }
-    .kpi-grid {
-        display: grid;
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-        gap: 0.85rem;
-        margin-bottom: 1.25rem;
-    }
-    @media (max-width: 1200px) {
-        .kpi-grid {
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-        }
-    }
-    @media (max-width: 680px) {
-        .kpi-grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-    }
-    .kpi-card {
+    /* Style native Streamlit metric widgets instead of embedding KPI HTML. */
+    div[data-testid="stMetric"] {
         background: #FFFFFF;
         border: 1px solid #D9E8FB;
-        border-top: 4px solid var(--accent-color, #118DFF);
+        border-top: 4px solid #118DFF;
         border-radius: 12px;
-        padding: 0.95rem 1rem;
+        padding: 0.85rem 0.9rem;
+        min-height: 118px;
         box-shadow: 0 2px 10px rgba(17, 141, 255, 0.06);
-        transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
-    .kpi-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 16px rgba(17, 141, 255, 0.12);
-    }
-    .kpi-label {
-        font-size: 0.78rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
+    div[data-testid="stMetricLabel"] p {
         color: #5A6B8C;
-        margin-bottom: 0.35rem;
-    }
-    .kpi-value {
-        font-size: 1.55rem;
-        font-weight: 700;
-        color: #12239E;
-        line-height: 1.15;
-        margin-bottom: 0.3rem;
-    }
-    .kpi-sub {
         font-size: 0.76rem;
-        color: #4A6085;
-        font-weight: 500;
+        font-weight: 650;
+    }
+    div[data-testid="stMetricValue"] {
+        color: #12239E;
+        font-weight: 750;
+    }
+    div[data-testid="stMetricDelta"] {
+        font-size: 0.72rem;
     }
     .section-header {
         font-size: 1.08rem;
@@ -161,57 +134,50 @@ def _format_int(value: int) -> str:
 
 
 def _render_kpi_cards(kpis: DashboardKPIs) -> None:
-    """Render all 6 executive KPI cards in a responsive blue-and-white grid."""
+    """Render six responsive KPI cards using native Streamlit metrics."""
     cards = [
         (
             "Total Confirmed Cases",
             _format_int(kpis.total_confirmed),
             f"+{kpis.period_new_cases:,} new in period",
-            PRIMARY_BLUE,
+            "Total confirmed cases in the latest snapshot within the selected date range.",
         ),
         (
             "Total Deaths",
             _format_int(kpis.total_deaths),
             f"+{kpis.period_new_deaths:,} new in period",
-            DEATH_CORAL,
+            "Total deaths in the latest snapshot within the selected date range.",
         ),
         (
             "Total Recovered Cases",
             _format_int(kpis.total_recovered),
             f"+{kpis.period_new_recovered:,} new in period",
-            RECOVERY_GREEN,
+            "Total recovered cases in the latest snapshot within the selected date range.",
         ),
         (
             "Total Active Cases",
             _format_int(kpis.total_active),
-            "Confirmed − Deaths − Recovered",
-            DEEP_NAVY,
+            None,
+            "Active cases = Confirmed − Deaths − Recovered.",
         ),
         (
             "Case Fatality Rate (CFR)",
             f"{kpis.cfr_pct:.2f}%",
-            "Deaths / Confirmed",
-            "#E66C37",
+            None,
+            "Deaths divided by confirmed cases.",
         ),
         (
             "Recovery Rate",
             f"{kpis.recovery_rate_pct:.2f}%",
-            "Recovered / Confirmed",
-            "#0091D5",
+            None,
+            "Recovered cases divided by confirmed cases.",
         ),
     ]
 
-    cards_html = "".join(
-        f"""
-        <div class="kpi-card" style="--accent-color: {accent};">
-            <div class="kpi-label">{label}</div>
-            <div class="kpi-value">{value}</div>
-            <div class="kpi-sub">{sub}</div>
-        </div>
-        """
-        for label, value, sub, accent in cards
-    )
-    st.markdown(f'<div class="kpi-grid">{cards_html}</div>', unsafe_allow_html=True)
+    columns = st.columns(6, gap="small")
+    for column, (label, value, delta, help_text) in zip(columns, cards):
+        with column:
+            st.metric(label=label, value=value, delta=delta, help=help_text)
 
 
 def _reset_filters(min_date: date, max_date: date) -> None:
